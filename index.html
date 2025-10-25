@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EmoBalance - Помощь при депрессии</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        accent: '#06b6d4',
+                        light: '#f8fafc',
+                        dark: '#1e293b'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .chart-bar {
+            transition: all 0.3s ease;
+        }
+        .chart-bar:hover {
+            transform: scale(1.05);
+        }
+        .nav-btn {
+            @apply px-4 py-2 rounded-lg font-medium transition-all duration-300;
+        }
+        .nav-btn.active {
+            @apply bg-primary text-white;
+        }
+        .nav-btn:not(.active) {
+            @apply text-gray-600 hover:bg-gray-100;
+        }
+        .nav-btn-mobile {
+            @apply block w-full text-left px-4 py-3 rounded-lg font-medium transition-all duration-300;
+        }
+        .nav-btn-mobile.active {
+            @apply bg-primary text-white;
+        }
+        .nav-btn-mobile:not(.active) {
+            @apply text-gray-600 hover:bg-gray-100;
+        }
+        .emotion-option {
+            @apply cursor-pointer transition-all duration-300;
+        }
+        .emotion-option.selected > div {
+            @apply ring-2 ring-primary;
+        }
+        .technique-card {
+            @apply bg-white rounded-xl overflow-hidden card-shadow transition-all duration-300 hover:scale-105;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+    <!-- Навигация -->
+    <nav class="bg-white shadow-md py-4 px-6 flex justify-between items-center sticky top-0 z-10">
+        <div class="flex items-center">
+            <i class="fas fa-brain text-primary text-2xl mr-2"></i>
+            <h1 class="text-xl font-bold text-dark">EmoBalance</h1>
+        </div>
+        <div class="hidden md:flex space-x-6">
+            <button class="nav-btn active" data-section="emotion-diary">Дневник эмоций</button>
+            <button class="nav-btn" data-section="statistics">Статистика</button>
+            <button class="nav-btn" data-section="beck-test">Тест Бека</button>
+            <button class="nav-btn" data-section="techniques">Техники</button>
+        </div>
+        <button class="md:hidden text-dark" id="mobile-menu-btn">
+            <i class="fas fa-bars text-xl"></i>
+        </button>
+    </nav>
+
+    <!-- Мобильное меню -->
+    <div class="md:hidden bg-white shadow-lg hidden absolute w-full z-10" id="mobile-menu">
+        <div class="flex flex-col p-4 space-y-4">
+            <button class="nav-btn-mobile active" data-section="emotion-diary">Дневник эмоций</button>
+            <button class="nav-btn-mobile" data-section="statistics">Статистика</button>
+            <button class="nav-btn-mobile" data-section="beck-test">Тест Бека</button>
+            <button class="nav-btn-mobile" data-section="techniques">Техники</button>
+        </div>
+    </div>
+
+    <!-- Основной контент -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Дневник эмоций -->
+        <section id="emotion-diary" class="section active fade-in">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-dark mb-2">Дневник эмоций</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto">Отслеживайте свои эмоции каждый день, чтобы лучше понимать свои чувства и закономерности настроения.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Форма добавления записи -->
+                <div class="lg:col-span-2 bg-white rounded-xl p-6 card-shadow">
+                    <h3 class="text-xl font-semibold text-dark mb-4">Новая запись</h3>
+                    <form id="emotion-form">
+                        <div class="mb-4">
+                            <label class="block text-gray-700 mb-2" for="emotion-date">Дата</label>
+                            <input type="date" id="emotion-date" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="block text-gray-700 mb-2">Основная эмоция</label>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div class="emotion-option" data-value="happy">
+                                    <div class="bg-yellow-100 p-3 rounded-lg text-center cursor-pointer transition hover:bg-yellow-200">
+                                        <i class="fas fa-smile text-yellow-500 text-2xl mb-2"></i>
+                                        <p class="text-sm">Радость</p>
+                                    </div>
+                                </div>
+                                <div class="emotion-option" data-value="sad">
+                                    <div class="bg-blue-100 p-3 rounded-lg text-center cursor-pointer transition hover:bg-blue-200">
+                                        <i class="fas fa-sad-tear text-blue-500 text-2xl mb-2"></i>
+                                        <p class="text-sm">Грусть</p>
+                                    </div>
+                                </div>
+                                <div class="emotion-option" data-value="angry">
+                                    <div class="bg-red-100 p-3 rounded-lg text-center cursor-pointer transition hover:bg-red-200">
+                                        <i class="fas fa-angry text-red-500 text-2xl mb-2"></i>
+                                        <p class="text-sm">Злость</p>
+                                    </div>
+                                </div>
+                                <div class="emotion-option" data-value="anxious">
+                                    <div class="bg-purple-100 p-3 rounded-lg text-center cursor-pointer transition hover:bg-purple-200">
+                                        <i class="fas fa-flushed text-purple-500 text-2xl mb-2"></i>
+                                        <p class="text-sm">Тревога</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="block text-gray-700 mb-2" for="emotion-intensity">Интенсивность эмоции: <span id="intensity-value">5</span>/10</label>
+                            <input type="range" id="emotion-intensity" min="1" max="10" value="5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="block text-gray-700 mb-2" for="emotion-note">Заметки</label>
+                            <textarea id="emotion-note" rows="4" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Опишите, что вы чувствуете и почему..."></textarea>
+                        </div>
+                        
+                        <button type="submit" class="w-full gradient-bg text-white py-3 rounded-lg font-semibold transition hover:opacity-90">
+                            Сохранить запись
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- История записей -->
+                <div class="bg-white rounded-xl p-6 card-shadow">
+                    <h3 class="text-xl font-semibold text-dark mb-4">История записей</h3>
+                    <div class="space-y-4 max-h-96 overflow-y-auto" id="emotion-history">
+                        <!-- Записи будут добавляться сюда -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Статистика -->
+        <section id="statistics" class="section hidden fade-in">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-dark mb-2">Статистика эмоций</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto">Анализируйте свои эмоциональные паттерны по дням недели и интенсивности.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- График по дням недели -->
+                <div class="bg-white rounded-xl p-6 card-shadow">
+                    <h3 class="text-xl font-semibold text-dark mb-4">Эмоции по дням недели</h3>
+                    <div class="h-64">
+                        <canvas id="week-chart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Круговая диаграмма эмоций -->
+                <div class="bg-white rounded-xl p-6 card-shadow">
+                    <h3 class="text-xl font-semibold text-dark mb-4">Распределение эмоций</h3>
+                    <div class="h-64">
+                        <canvas id="emotion-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Сводка -->
+            <div class="mt-8 bg-white rounded-xl p-6 card-shadow">
+                <h3 class="text-xl font-semibold text-dark mb-4">Эмоциональная сводка</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-gradient-to-r from-primary to-secondary text-white p-5 rounded-xl text-center">
+                        <p class="text-lg">Средняя интенсивность</p>
+                        <p class="text-3xl font-bold mt-2" id="avg-intensity">0</p>
+                    </div>
+                    <div class="bg-gradient-to-r from-accent to-primary text-white p-5 rounded-xl text-center">
+                        <p class="text-lg">Самая частая эмоция</p>
+                        <p class="text-3xl font-bold mt-2" id="common-emotion">-</p>
+                    </div>
+                    <div class="bg-gradient-to-r from-secondary to-accent text-white p-5 rounded-xl text-center">
+                        <p class="text-lg">Всего записей</p>
+                        <p class="text-3xl font-bold mt-2" id="total-entries">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Статистика тестов -->
+            <div class="mt-8 bg-white rounded-xl p-6 card-shadow">
+                <h3 class="text-xl font-semibold text-dark mb-4">Статистика тестов</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <h4 class="text-lg font-medium mb-3">История результатов теста Бека</h4>
+                        <div class="h-64">
+                            <canvas id="test-history-chart"></canvas>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-medium mb-3">Текущий статус</h4>
+                        <div class="space-y-4" id="test-statistics">
+                            <!-- Статистика тестов будет здесь -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Тест Бека -->
+        <section id="beck-test" class="section hidden fade-in">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-dark mb-2">Тест депрессии Бека</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto">Опросник для оценки выраженности депрессивной симптоматики.</p>
+            </div>
+
+            <div class="max-w-3xl mx-auto bg-white rounded-xl p-6 card-shadow">
+                <div id="test-container">
+                    <!-- Вопросы теста будут добавляться здесь -->
+                </div>
+                
+                <div class="mt-8 flex justify-between">
+                    <button id="prev-question" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium transition hover:bg-gray-300 hidden">
+                        Назад
+                    </button>
+                    <button id="next-question" class="px-6 py-2 bg-primary text-white rounded-lg font-medium transition hover:bg-primary/90 ml-auto">
+                        Далее
+                    </button>
+                    <button id="show-results" class="px-6 py-2 bg-secondary text-white rounded-lg font-medium transition hover:bg-secondary/90 hidden">
+                        Показать результаты
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Техники -->
+        <section id="techniques" class="section hidden fade-in">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-dark mb-2">Техники для работы с мыслями</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto">Практики, которые помогут справиться с негативными мыслями и эмоциями.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Техника 1 -->
+                <div class="technique-card">
+                    <div class="gradient-bg p-4 text-white">
+                        <h3 class="text-xl font-semibold">Когнитивное переструктурирование</h3>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center mr-3">
+                                <i class="fas fa-exchange-alt text-blue-500"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold">Эффективность: 85%</p>
+                                <p class="text-sm text-gray-500">На основе исследований</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-700 mb-4">Идентифицируйте и оспаривайте негативные автоматические мысли, заменяя их более сбалансированными.</p>
+                        <div class="flex items-center text-sm text-gray-500 mb-3">
+                            <i class="fas fa-clock mr-2"></i>
+                            <span>10-15 минут в день</span>
+                        </div>
+                        <button class="w-full py-2 bg-primary text-white rounded-lg font-medium transition hover:bg-primary/90 show-technique-detail" data-technique="1">
+                            Подробнее
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Техника 2 -->
+                <div class="technique-card">
+                    <div class="gradient-bg p-4 text-white">
+                        <h3 class="text-xl font-semibold">Медитация осознанности</h3>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center mr-3">
+                                <i class="fas fa-spa text-green-500"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold">Эффективность: 78%</p>
+                                <p class="text-sm text-gray-500">На основе исследований</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-700 mb-4">Наблюдайте за своими мыслями и чувствами без осуждения, принимая их такими, какие они есть.</p>
+                        <div class="flex items-center text-sm text-gray-500 mb-3">
+                            <i class="fas fa-clock mr-2"></i>
+                            <span>5-20 минут в день</span>
+                        </div>
+                        <button class="w-full py-2 bg-primary text-white rounded-lg font-medium transition hover:bg-primary/90 show-technique-detail" data-technique="2">
+                            Подробнее
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Техника 3 -->
+                <div class="technique-card">
+                    <div class="gradient-bg p-4 text-white">
+                        <h3 class="text-xl font-semibold">Дыхательные упражнения</h3>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center mr-3">
+                                <i class="fas fa-wind text-purple-500"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold">Эффективность: 92%</p>
+                                <p class="text-sm text-gray-500">Для снижения тревоги</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-700 mb-4">Используйте контролируемое дыхание для снижения тревоги и восстановления эмоционального баланса.</p>
+                        <div class="flex items-center text-sm text-gray-500 mb-3">
+                            <i class="fas fa-clock mr-2"></i>
+                            <span>3-5 минут при необходимости</span>
+                        </div>
+                        <button class="w-full py-2 bg-primary text-white rounded-lg font-medium transition hover:bg-primary/90 show-technique-detail" data-technique="3">
+                            Подробнее
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Техника 4 -->
+                <div class="technique-card">
+                    <div class="gradient-bg p-4 text-white">
+                        <h3 class="text-xl font-semibold">Поведенческая активация</h3>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 rounded-full bg-yellow-100 flex items-center justify-center mr-3">
+                                <i class="fas fa-running text-yellow-500"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold">Эффективность: 80%</p>
+                                <p class="text-sm text-gray-500">При легкой и умеренной депрессии</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-700 mb-4">Планируйте и выполняйте приятные и значимые действия, чтобы повысить настроение и мотивацию.</p>
+                        <div class="flex items-center text-sm text-gray-500 mb-3">
+                            <i class="fas fa-clock mr-2"></i>
+                            <span>Ежедневно по 30 минут</span>
+                        </div>
+                        <button class="w-full py-2 bg-primary text-white rounded-lg font-medium transition hover:bg-primary/90 show-technique-detail" data-technique="4">
+                            Подробнее
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Техника 5 -->
+                <div class="technique-card">
+                    <div class="gradient-bg p-4 text-white">
+                        <h3 class="text-xl font-semibold">Техника "Стоп-мысль"</h3>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center mr-3">
+                                <i class="fas fa-hand-paper text-red-500"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold">Эффективность: 75%</p>
+                                <p class="text-sm text-gray-500">При навязчивых мыслях</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-700 mb-4">Используйте мысленную команду "стоп" для прерывания негативных размышлений и переключения внимания.</p>
+                        <div class="flex items-center text-sm text-gray-500 mb-3">
+                            <i class="fas fa-clock mr-2"></i>
+                            <span>Мгновенное применение</span>
+                        </div>
+                        <button class="w-full py-2 bg-primary text-white rounded-lg font-medium transition hover:bg-primary/90 show-technique-detail" data-technique="5">
+                            Подробнее
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Техника 6 -->
+                <div class="technique-card">
+                    <div class="gradient-bg p-4 text-white">
+                        <h3 class="text-xl font-semibold">Ведение дневника благодарности</h3>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center mr-3">
+                                <i class="fas fa-book text-indigo-500"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold">Эффективность: 88%</p>
+                                <p class="text-sm text-gray-500">Для повышения удовлетворенности</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-700 mb-4">Ежедневно записывайте три вещи, за которые вы благодарны, чтобы сместить фокус на позитивные аспекты жизни.</p>
+                        <div class="flex items-center text-sm text-gray-500 mb-3">
+                            <i class="fas fa-clock mr-2"></i>
+                            <span>5 минут перед сном</span>
+                        </div>
+                        <button class="w-full py-2 bg-primary text-white rounded-lg font-medium transition hover:bg-primary/90 show-technique-detail" data-technique="6">
+                            Подробнее
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Модальное окно для деталей техники -->
+            <div id="technique-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-20 hidden">
+                <div class="bg-white rounded-xl p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-2xl font-bold" id="technique-modal-title">Название техники</h3>
+                        <button id="close-modal" class="text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                    <div id="technique-modal-content">
+                        <!-- Содержимое модального окна -->
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Футер -->
+    <footer class="bg-dark text-white py-8 mt-12">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <div class="flex items-center">
+                        <i class="fas fa-brain text-accent text-2xl mr-2"></i>
+                        <h2 class="text-xl font-bold">EmoBalance</h2>
+                    </div>
+                    <p class="text-gray-400 mt-2">Помощь в управлении эмоциональным состоянием</p>
+                </div>
+                <div class="text-center md:text-right">
+                    <p class="text-gray-400">Это приложение не заменяет профессиональную помощь.</p>
+                    <p class="text-gray-400 mt-1">Если вам нужна срочная помощь, обратитесь к специалисту.</p>
+                </div>
+            </div>
+            
+        </div>
+    </footer>
+
+    <script>
+        // Данные для приложения
+        let emotionData = JSON.parse(localStorage.getItem('emotionData')) || [];
+        let testResults = JSON.parse(localStorage.getItem('testResults')) || [];
+        let currentEmotion = '';
+        let currentQuestion = 0;
+        let beckTestAnswers = [];
+        
+        // Вопросы для теста Бека
+        const beckTestQuestions = [
+            "Печаль или подавленное настроение",
+            "Пессимизм",
+            "Чувство неудачи",
+            "Потеря удовлетворения",
+            "Чувство вины",
+            "Чувство наказания",
+            "Самообвинение",
+            "Самокритика",
+            "Суицидальные мысли или желания",
+            "Плаксивость",
+            "Раздражительность",
+            "Социальная отгороженность",
+            "Нерешительность",
+            "Неудовлетворенность своим телом",
+            "Снижение работоспособности",
+            "Нарушение сна",
+            "Утомляемость",
+            "Снижение аппетита",
+            "Потеря веса",
+            "Озабоченность состоянием здоровья",
+            "Снижение либидо"
+        ];
+        
+        // Варианты ответов для теста Бека
+        const beckTestOptions = [
+            "Отсутствует",
+            "Слабая выраженность",
+            "Средняя выраженность",
+            "Ярко выражено"
+        ];
+        
+        // Графики
+        let weekChart, emotionChart, testHistoryChart;
+        
+        // Инициализация приложения
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeNavigation();
+            initializeEmotionDiary();
+            initializeStatistics();
+            initializeBeckTest();
+            initializeTechniques();
+            updateStatistics();
+        });
+        
+        // Навигация
+        function initializeNavigation() {
+            // Навигация для десктопа
+            const navButtons = document.querySelectorAll('.nav-btn');
+            navButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const targetSection = this.getAttribute('data-section');
+                    
+                    // Обновляем активную кнопку
+                    navButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Показываем нужную секцию
+                    showSection(targetSection);
+                });
+            });
+            
+            // Навигация для мобильных устройств
+            const mobileNavButtons = document.querySelectorAll('.nav-btn-mobile');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            
+            mobileNavButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const targetSection = this.getAttribute('data-section');
+                    
+                    // Обновляем активную кнопку
+                    mobileNavButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Показываем нужную секцию
+                    showSection(targetSection);
+                    
+                    // Скрываем мобильное меню
+                    mobileMenu.classList.add('hidden');
+                });
+            });
+            
+            mobileMenuBtn.addEventListener('click', function() {
+                mobileMenu.classList.toggle('hidden');
+            });
+        }
+        
+        function showSection(sectionId) {
+            // Скрываем все секции
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(section => {
+                section.classList.add('hidden');
+                section.classList.remove('active');
+            });
+            
+            // Показываем нужную секцию
+            const targetSection = document.getElementById(sectionId);
+            targetSection.classList.remove('hidden');
+            targetSection.classList.add('active');
+            
+            // Обновляем статистику при переходе на соответствующую вкладку
+            if (sectionId === 'statistics') {
+                updateStatistics();
+            }
+        }
+        
+        // Дневник эмоций
+        function initializeEmotionDiary() {
+            // Устанавливаем сегодняшнюю дату по умолчанию
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('emotion-date').value = today;
+            
+            // Обработчик выбора эмоции
+            const emotionOptions = document.querySelectorAll('.emotion-option');
+            emotionOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    // Убираем выделение у всех опций
+                    emotionOptions.forEach(opt => {
+                        opt.classList.remove('selected');
+                    });
+                    
+                    // Выделяем выбранную опцию
+                    this.classList.add('selected');
+                    
+                    // Сохраняем выбранную эмоцию
+                    currentEmotion = this.getAttribute('data-value');
+                });
+            });
+            
+            // Обработчик изменения интенсивности
+            const intensitySlider = document.getElementById('emotion-intensity');
+            const intensityValue = document.getElementById('intensity-value');
+            
+            intensitySlider.addEventListener('input', function() {
+                intensityValue.textContent = this.value;
+            });
+            
+            // Обработчик отправки формы
+            const emotionForm = document.getElementById('emotion-form');
+            emotionForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                if (!currentEmotion) {
+                    alert('Пожалуйста, выберите эмоцию');
+                    return;
+                }
+                
+                const date = document.getElementById('emotion-date').value;
+                const intensity = document.getElementById('emotion-intensity').value;
+                const note = document.getElementById('emotion-note').value;
+                
+                // Сохраняем запись
+                const emotionRecord = {
+                    id: Date.now(),
+                    date: date,
+                    emotion: currentEmotion,
+                    intensity: parseInt(intensity),
+                    note: note
+                };
+                
+                emotionData.push(emotionRecord);
+                saveEmotionData();
+                updateEmotionHistory();
+                
+                // Сбрасываем форму
+                emotionForm.reset();
+                emotionOptions.forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+                currentEmotion = '';
+                intensityValue.textContent = '5';
+                
+                alert('Запись успешно сохранена!');
+            });
+            
+            // Загружаем историю записей
+            updateEmotionHistory();
+        }
+        
+        function updateEmotionHistory() {
+            const historyContainer = document.getElementById('emotion-history');
+            historyContainer.innerHTML = '';
+            
+            if (emotionData.length === 0) {
+                historyContainer.innerHTML = '<p class="text-gray-500 text-center py-4">Записей пока нет</p>';
+                return;
+            }
+            
+            // Сортируем записи по дате (новые сверху)
+            const sortedData = [...emotionData].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedData.forEach(record => {
+                const emotionIcons = {
+                    'happy': 'fa-smile text-yellow-500',
+                    'sad': 'fa-sad-tear text-blue-500',
+                    'angry': 'fa-angry text-red-500',
+                    'anxious': 'fa-flushed text-purple-500'
+                };
+                
+                const emotionLabels = {
+                    'happy': 'Радость',
+                    'sad': 'Грусть',
+                    'angry': 'Злость',
+                    'anxious': 'Тревога'
+                };
+                
+                const recordElement = document.createElement('div');
+                recordElement.className = 'bg-gray-50 p-4 rounded-lg';
+                recordElement.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex items-center">
+                            <i class="fas ${emotionIcons[record.emotion]} text-xl mr-3"></i>
+                            <div>
+                                <p class="font-medium">${emotionLabels[record.emotion]}</p>
+                                <p class="text-sm text-gray-500">${formatDate(record.date)}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-semibold">${record.intensity}/10</p>
+                            <button class="text-red-500 text-sm delete-record" data-id="${record.id}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    ${record.note ? `<p class="mt-2 text-gray-700">${record.note}</p>` : ''}
+                `;
+                
+                historyContainer.appendChild(recordElement);
+            });
+            
+            // Добавляем обработчики для кнопок удаления
+            const deleteButtons = document.querySelectorAll('.delete-record');
+            deleteButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const recordId = parseInt(this.getAttribute('data-id'));
+                    deleteEmotionRecord(recordId);
+                });
+            });
+        }
+        
+        function deleteEmotionRecord(id) {
+            if (confirm('Вы уверены, что хотите удалить эту запись?')) {
+                emotionData = emotionData.filter(record => record.id !== id);
+                saveEmotionData();
+                updateEmotionHistory();
+                updateStatistics();
+            }
+        }
+        
+        function formatDate(dateString) {
+            const options = { day: 'numeric', month: 'short' };
+            return new Date(dateString).toLocaleDateString('ru-RU', options);
+        }
+        
+        // Статистика
+        function initializeStatistics() {
+            // Инициализация будет выполнена при первом показе статистики
+        }
+        
+        function updateStatistics() {
+            if (emotionData.length === 0) {
+                document.getElementById('avg-intensity').textContent = '0';
+                document.getElementById('common-emotion').textContent = '-';
+                document.getElementById('total-entries').textContent = '0';
+                return;
+            }
+            
+            // Вычисляем среднюю интенсивность
+            const totalIntensity = emotionData.reduce((sum, record) => sum + record.intensity, 0);
+            const avgIntensity = (totalIntensity / emotionData.length).toFixed(1);
+            document.getElementById('avg-intensity').textContent = avgIntensity;
+            
+            // Определяем самую частую эмоцию
+            const emotionCounts = {};
+            emotionData.forEach(record => {
+                emotionCounts[record.emotion] = (emotionCounts[record.emotion] || 0) + 1;
+            });
+            
+            let mostCommonEmotion = '';
+            let maxCount = 0;
+            
+            for (const emotion in emotionCounts) {
+                if (emotionCounts[emotion] > maxCount) {
+                    maxCount = emotionCounts[emotion];
+                    mostCommonEmotion = emotion;
+                }
+            }
+            
+            const emotionLabels = {
+                'happy': 'Радость',
+                'sad': 'Грусть',
+                'angry': 'Злость',
+                'anxious': 'Тревога'
+            };
+            
+            document.getElementById('common-emotion').textContent = emotionLabels[mostCommonEmotion] || '-';
+            document.getElementById('total-entries').textContent = emotionData.length;
+            
+            // Обновляем графики
+            updateWeekChart();
+            updateEmotionChart();
+            updateTestStatistics();
+        }
+        
+        function updateWeekChart() {
+            const ctx = document.getElementById('week-chart').getContext('2d');
+            
+            // Удаляем предыдущий график, если он существует
+            if (weekChart) {
+                weekChart.destroy();
+            }
+            
+            // Группируем данные по дням недели
+            const daysOfWeek = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+            const dayData = Array(7).fill(0);
+            const dayCount = Array(7).fill(0);
+            
+            emotionData.forEach(record => {
+                const date = new Date(record.date);
+                const dayOfWeek = date.getDay(); // 0 - воскресенье, 1 - понедельник и т.д.
+                
+                dayData[dayOfWeek] += record.intensity;
+                dayCount[dayOfWeek]++;
+            });
+            
+            // Вычисляем средние значения
+            const averages = dayData.map((sum, index) => {
+                return dayCount[index] > 0 ? (sum / dayCount[index]) : 0;
+            });
+            
+            // Создаем график
+            weekChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: daysOfWeek,
+                    datasets: [{
+                        label: 'Средняя интенсивность эмоций',
+                        data: averages,
+                        backgroundColor: [
+                            'rgba(99, 102, 241, 0.7)',
+                            'rgba(139, 92, 246, 0.7)',
+                            'rgba(6, 182, 212, 0.7)',
+                            'rgba(99, 102, 241, 0.7)',
+                            'rgba(139, 92, 246, 0.7)',
+                            'rgba(6, 182, 212, 0.7)',
+                            'rgba(99, 102, 241, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(99, 102, 241)',
+                            'rgb(139, 92, 246)',
+                            'rgb(6, 182, 212)',
+                            'rgb(99, 102, 241)',
+                            'rgb(139, 92, 246)',
+                            'rgb(6, 182, 212)',
+                            'rgb(99, 102, 241)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 10,
+                            ticks: {
+                                stepSize: 2
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateEmotionChart() {
+            const ctx = document.getElementById('emotion-chart').getContext('2d');
+            
+            // Удаляем предыдущий график, если он существует
+            if (emotionChart) {
+                emotionChart.destroy();
+            }
+            
+            // Подсчитываем количество каждой эмоции
+            const emotionCounts = {
+                'happy': 0,
+                'sad': 0,
+                'angry': 0,
+                'anxious': 0
+            };
+            
+            emotionData.forEach(record => {
+                emotionCounts[record.emotion]++;
+            });
+            
+            // Создаем круговую диаграмму
+            emotionChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Радость', 'Грусть', 'Злость', 'Тревога'],
+                    datasets: [{
+                        data: [
+                            emotionCounts.happy,
+                            emotionCounts.sad,
+                            emotionCounts.angry,
+                            emotionCounts.anxious
+                        ],
+                        backgroundColor: [
+                            'rgba(251, 191, 36, 0.7)',
+                            'rgba(59, 130, 246, 0.7)',
+                            'rgba(239, 68, 68, 0.7)',
+                            'rgba(139, 92, 246, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(251, 191, 36)',
+                            'rgb(59, 130, 246)',
+                            'rgb(239, 68, 68)',
+                            'rgb(139, 92, 246)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateTestStatistics() {
+            const testStatsContainer = document.getElementById('test-statistics');
+            const testHistoryCtx = document.getElementById('test-history-chart').getContext('2d');
+            
+            // Удаляем предыдущий график, если он существует
+            if (testHistoryChart) {
+                testHistoryChart.destroy();
+            }
+            
+            if (testResults.length === 0) {
+                testStatsContainer.innerHTML = '<p class="text-gray-500 text-center py-4">Результатов тестов пока нет</p>';
+                
+                // Создаем пустой график
+                testHistoryChart = new Chart(testHistoryCtx, {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            label: 'Результаты теста Бека',
+                            data: [],
+                            borderColor: 'rgb(99, 102, 241)',
+                            tension: 0.1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 63
+                            }
+                        }
+                    }
+                });
+                
+                return;
+            }
+            
+            // Сортируем результаты по дате
+            const sortedResults = [...testResults].sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            // Подготавливаем данные для графика
+            const dates = sortedResults.map(result => formatDate(result.date));
+            const scores = sortedResults.map(result => result.score);
+            
+            // Создаем график истории тестов
+            testHistoryChart = new Chart(testHistoryCtx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Результаты теста Бека',
+                        data: scores,
+                        borderColor: 'rgb(99, 102, 241)',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        tension: 0.1,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 63
+                        }
+                    }
+                }
+            });
+            
+            // Последний результат
+            const lastResult = sortedResults[sortedResults.length - 1];
+            let level, description, color, recommendation;
+            
+            if (lastResult.score <= 9) {
+                level = "Отсутствие депрессивных симптомов";
+                description = "У вас нет выраженных симптомов депрессии.";
+                color = "text-green-500";
+                recommendation = "Продолжайте следить за своим эмоциональным состоянием.";
+            } else if (lastResult.score <= 15) {
+                level = "Легкая депрессия";
+                description = "У вас есть легкие симптомы депрессии.";
+                color = "text-yellow-500";
+                recommendation = "Рекомендуется обратить внимание на свое эмоциональное состояние и применять техники саморегуляции.";
+            } else if (lastResult.score <= 19) {
+                level = "Умеренная депрессия";
+                description = "У вас умеренные симптомы депрессии.";
+                color = "text-orange-500";
+                recommendation = "Рекомендуется проконсультироваться со специалистом и регулярно применять техники саморегуляции.";
+            } else {
+                level = "Выраженная депрессия";
+                description = "У вас выраженные симптомы депрессии.";
+                color = "text-red-500";
+                recommendation = "Настоятельно рекомендуется обратиться за профессиональной помощью.";
+            }
+            
+            // Отображаем статистику тестов
+            testStatsContainer.innerHTML = `
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <div class="flex justify-between items-center mb-2">
+                        <h5 class="font-semibold">Последний результат</h5>
+                        <span class="text-sm text-gray-500">${formatDate(lastResult.date)}</span>
+                    </div>
+                    <div class="text-center py-3">
+                        <div class="text-3xl font-bold ${color} mb-1">${lastResult.score} баллов</div>
+                        <div class="font-medium ${color}">${level}</div>
+                    </div>
+                    <p class="text-gray-700 text-sm mb-3">${description}</p>
+                    <p class="text-gray-700 text-sm mb-2"><span class="font-semibold">Рекомендация:</span> ${recommendation}</p>
+                </div>
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h5 class="font-semibold mb-2">Динамика</h5>
+                    <p class="text-sm text-gray-700">
+                        ${testResults.length > 1 ? 
+                            `За последний период ваш результат ${getTrendDescription(testResults)}` : 
+                            'Пройдите тест еще раз, чтобы увидеть динамику'}
+                    </p>
+                </div>
+            `;
+        }
+        
+        function getTrendResults(testResults) {
+            if (testResults.length < 2) return 0;
+            
+            const sortedResults = [...testResults].sort((a, b) => new Date(a.date) - new Date(b.date));
+            const firstScore = sortedResults[0].score;
+            const lastScore = sortedResults[sortedResults.length - 1].score;
+            
+            return lastScore - firstScore;
+        }
+        
+        function getTrendDescription(testResults) {
+            const trend = getTrendResults(testResults);
+            
+            if (trend < -5) return "значительно улучшился";
+            if (trend < 0) return "улучшился";
+            if (trend === 0) return "остался без изменений";
+            if (trend <= 5) return "незначительно ухудшился";
+            return "значительно ухудшился";
+        }
+        
+        // Тест Бека
+        function initializeBeckTest() {
+            showQuestion(0);
+            
+            // Обработчики кнопок навигации по тесту
+            document.getElementById('prev-question').addEventListener('click', function() {
+                if (currentQuestion > 0) {
+                    saveAnswer();
+                    showQuestion(currentQuestion - 1);
+                }
+            });
+            
+            document.getElementById('next-question').addEventListener('click', function() {
+                if (currentQuestion < beckTestQuestions.length - 1) {
+                    saveAnswer();
+                    showQuestion(currentQuestion + 1);
+                } else {
+                    saveAnswer();
+                    showResults();
+                }
+            });
+            
+            document.getElementById('show-results').addEventListener('click', showResults);
+        }
+        
+        function showQuestion(index) {
+            currentQuestion = index;
+            const testContainer = document.getElementById('test-container');
+            
+            testContainer.innerHTML = `
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-xl font-semibold">Вопрос ${index + 1} из ${beckTestQuestions.length}</h3>
+                        <span class="text-gray-500">${Math.round((index + 1) / beckTestQuestions.length * 100)}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div class="bg-primary h-2.5 rounded-full" style="width: ${(index + 1) / beckTestQuestions.length * 100}%"></div>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <p class="text-lg font-medium mb-4">${beckTestQuestions[index]}</p>
+                    
+                    <div class="space-y-3">
+                        ${beckTestOptions.map((option, i) => `
+                            <div class="flex items-center">
+                                <input type="radio" id="option-${i}" name="beck-answer" value="${i}" class="h-4 w-4 text-primary focus:ring-primary border-gray-300" ${beckTestAnswers[index] === i ? 'checked' : ''}>
+                                <label for="option-${i}" class="ml-3 block text-gray-700">${option}</label>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            
+            // Обновляем видимость кнопок навигации
+            document.getElementById('prev-question').classList.toggle('hidden', index === 0);
+            document.getElementById('next-question').classList.toggle('hidden', index === beckTestQuestions.length - 1);
+            document.getElementById('show-results').classList.toggle('hidden', index !== beckTestQuestions.length - 1);
+        }
+        
+        function saveAnswer() {
+            const selectedOption = document.querySelector('input[name="beck-answer"]:checked');
+            if (selectedOption) {
+                beckTestAnswers[currentQuestion] = parseInt(selectedOption.value);
+            }
+        }
+        
+        function showResults() {
+            saveAnswer();
+            
+            // Вычисляем общий балл
+            const totalScore = beckTestAnswers.reduce((sum, answer) => sum + (answer || 0), 0);
+            
+            // Сохраняем результат теста
+            const testResult = {
+                id: Date.now(),
+                date: new Date().toISOString().split('T')[0],
+                score: totalScore,
+                answers: [...beckTestAnswers]
+            };
+            
+            testResults.push(testResult);
+            saveTestResults();
+            
+            // Определяем уровень депрессии
+            let level, description, color, recommendation;
+            
+            if (totalScore <= 9) {
+                level = "Отсутствие депрессивных симптомов";
+                description = "У вас нет выраженных симптомов депрессии.";
+                color = "text-green-500";
+                recommendation = "Продолжайте следить за своим эмоциональным состоянием.";
+            } else if (totalScore <= 15) {
+                level = "Легкая депрессия";
+                description = "У вас есть легкие симптомы депрессии. Рекомендуется обратить внимание на свое эмоциональное состояние.";
+                color = "text-yellow-500";
+                recommendation = "Регулярно применяйте техники саморегуляции из раздела 'Техники'.";
+            } else if (totalScore <= 19) {
+                level = "Умеренная депрессия";
+                description = "У вас умеренные симптомы депрессии. Рекомендуется проконсультироваться со специалистом.";
+                color = "text-orange-500";
+                recommendation = "Обратитесь к психологу или психотерапевту для получения профессиональной помощи.";
+            } else {
+                level = "Выраженная депрессия";
+                description = "У вас выраженные симптомы депрессии. Настоятельно рекомендуется обратиться за профессиональной помощью.";
+                color = "text-red-500";
+                recommendation = "Как можно скорее обратитесь к психиатру или психотерапевту для получения помощи.";
+            }
+            
+            const testContainer = document.getElementById('test-container');
+            testContainer.innerHTML = `
+                <div class="text-center py-8">
+                    <h3 class="text-2xl font-bold mb-4">Результаты теста</h3>
+                    <div class="bg-white rounded-xl p-6 max-w-md mx-auto card-shadow">
+                        <div class="text-5xl font-bold ${color} mb-4">${totalScore} баллов</div>
+                        <div class="text-xl font-semibold mb-2 ${color}">${level}</div>
+                        <p class="text-gray-700 mb-4">${description}</p>
+                        <p class="text-gray-700 mb-6"><span class="font-semibold">Рекомендация:</span> ${recommendation}</p>
+                        <div class="mt-6">
+                            <button id="restart-test" class="px-6 py-2 bg-primary text-white rounded-lg font-medium transition hover:bg-primary/90">
+                                Пройти тест заново
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Скрываем кнопки навигации
+            document.getElementById('prev-question').classList.add('hidden');
+            document.getElementById('next-question').classList.add('hidden');
+            document.getElementById('show-results').classList.add('hidden');
+            
+            // Обработчик кнопки "Пройти заново"
+            document.getElementById('restart-test').addEventListener('click', function() {
+                beckTestAnswers = [];
+                showQuestion(0);
+            });
+        }
+        
+        // Техники
+        function initializeTechniques() {
+            // Обработчики для кнопок "Подробнее"
+            const techniqueButtons = document.querySelectorAll('.show-technique-detail');
+            techniqueButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const techniqueId = this.getAttribute('data-technique');
+                    showTechniqueDetail(techniqueId);
+                });
+            });
+            
+            // Обработчик закрытия модального окна
+            document.getElementById('close-modal').addEventListener('click', function() {
+                document.getElementById('technique-modal').classList.add('hidden');
+            });
+            
+            // Закрытие модального окна при клике вне его
+            document.getElementById('technique-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+        }
+        
+        function showTechniqueDetail(techniqueId) {
+            const techniqueDetails = {
+                '1': {
+                    title: 'Когнитивное переструктурирование',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-blue-800 mb-2">Что это такое?</h4>
+                                <p class="text-blue-700">Это метод когнитивно-поведенческой терапии, который помогает идентифицировать, оспаривать и изменять негативные автоматические мысли.</p>
+                            </div>
+                            
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-green-800 mb-2">Как применять?</h4>
+                                <ol class="list-decimal list-inside space-y-2 text-green-700">
+                                    <li>Определите негативную мысль, которая вызывает дискомфорт</li>
+                                    <li>Запишите ее и оцените степень веры в нее (0-100%)</li>
+                                    <li>Найдите доказательства за и против этой мысли</li>
+                                    <li>Сформулируйте более сбалансированную альтернативную мысль</li>
+                                    <li>Оцените степень веры в новую мысль</li>
+                                </ol>
+                            </div>
+                            
+                            <div class="bg-purple-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-purple-800 mb-2">Пример</h4>
+                                <p class="text-purple-700"><span class="font-semibold">Исходная мысль:</span> "Я полный неудачник, у меня ничего не получается"</p>
+                                <p class="text-purple-700 mt-2"><span class="font-semibold">Сбалансированная мысль:</span> "Иногда у меня что-то не получается, но есть много вещей, в которых я успешен"</p>
+                            </div>
+                            
+                            <div class="bg-yellow-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-yellow-800 mb-2">Советы</h4>
+                                <ul class="list-disc list-inside space-y-1 text-yellow-700">
+                                    <li>Практикуйте технику ежедневно в течение 10-15 минут</li>
+                                    <li>Ведите дневник мыслей для отслеживания прогресса</li>
+                                    <li>Будьте терпеливы - изменение мышления требует времени</li>
+                                </ul>
+                            </div>
+                        </div>
+                    `
+                },
+                '2': {
+                    title: 'Медитация осознанности',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-blue-800 mb-2">Что это такое?</h4>
+                                <p class="text-blue-700">Практика осознанности помогает развить навык наблюдения за своими мыслями и чувствами без осуждения, принимая их такими, какие они есть.</p>
+                            </div>
+                            
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-green-800 mb-2">Как применять?</h4>
+                                <ol class="list-decimal list-inside space-y-2 text-green-700">
+                                    <li>Сядьте в удобное положение и закройте глаза</li>
+                                    <li>Сосредоточьтесь на своем дыхании</li>
+                                    <li>Когда появляются мысли, просто отмечайте их и возвращайтесь к дыханию</li>
+                                    <li>Не оценивайте мысли как хорошие или плохие</li>
+                                    <li>Практикуйте ежедневно, начиная с 5 минут</li>
+                                </ol>
+                            </div>
+                            
+                            <div class="bg-purple-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-purple-800 mb-2">Преимущества</h4>
+                                <ul class="list-disc list-inside space-y-1 text-purple-700">
+                                    <li>Снижение уровня стресса и тревоги</li>
+                                    <li>Улучшение эмоциональной регуляции</li>
+                                    <li>Повышение способности концентрироваться</li>
+                                    <li>Развитие самосострадания</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="bg-yellow-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-yellow-800 mb-2">Советы для начинающих</h4>
+                                <ul class="list-disc list-inside space-y-1 text-yellow-700">
+                                    <li>Не стремитесь "очистить разум" - это невозможно</li>
+                                    <li>Используйте приложения для медитации с гидом</li>
+                                    <li>Будьте последовательны - лучше 5 минут ежедневно, чем 30 минут раз в неделю</li>
+                                    <li>Не расстраивайтесь, если ум блуждает - это нормально</li>
+                                </ul>
+                            </div>
+                        </div>
+                    `
+                },
+                '3': {
+                    title: 'Дыхательные упражнения',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-blue-800 mb-2">Что это такое?</h4>
+                                <p class="text-blue-700">Контролируемое дыхание - это мощный инструмент для быстрого снижения тревоги и восстановления эмоционального баланса.</p>
+                            </div>
+                            
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-green-800 mb-2">Техника "4-7-8"</h4>
+                                <ol class="list-decimal list-inside space-y-2 text-green-700">
+                                    <li>Сядьте прямо или лягте на спину</li>
+                                    <li>Медленно выдохните через рот</li>
+                                    <li>Вдохните через нос на 4 счета</li>
+                                    <li>Задержите дыхание на 7 счетов</li>
+                                    <li>Медленно выдохните через рот на 8 счетов</li>
+                                    <li>Повторите цикл 4-5 раз</li>
+                                </ol>
+                            </div>
+                            
+                            <div class="bg-purple-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-purple-800 mb-2">Диафрагмальное дыхание</h4>
+                                <ol class="list-decimal list-inside space-y-2 text-purple-700">
+                                    <li>Положите одну руку на грудь, другую на живот</li>
+                                    <li>Медленно вдохните через нос, чувствуя, как живот поднимается</li>
+                                    <li>Грудь должна оставаться относительно неподвижной</li>
+                                    <li>Медленно выдохните через слегка сомкнутые губы</li>
+                                    <li>Повторяйте 5-10 минут</li>
+                                </ol>
+                            </div>
+                            
+                            <div class="bg-yellow-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-yellow-800 mb-2">Когда применять?</h4>
+                                <ul class="list-disc list-inside space-y-1 text-yellow-700">
+                                    <li>При первых признаках тревоги или паники</li>
+                                    <li>Перед сложными ситуациями (выступления, важные встречи)</li>
+                                    <li>Когда чувствуете перегрузку эмоциями</li>
+                                    <li>Для улучшения качества сна</li>
+                                </ul>
+                            </div>
+                        </div>
+                    `
+                },
+                '4': {
+                    title: 'Поведенческая активация',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-blue-800 mb-2">Что это такое?</h4>
+                                <p class="text-blue-700">Это метод, направленный на повышение вовлеченности в приятные и значимые деятельности, что помогает бороться с апатией и улучшает настроение.</p>
+                            </div>
+                            
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-green-800 mb-2">Как применять?</h4>
+                                <ol class="list-decimal list-inside space-y-2 text-green-700">
+                                    <li>Составьте список занятий, которые когда-то приносили удовольствие</li>
+                                    <li>Начните с небольших, достижимых действий</li>
+                                    <li>Планируйте конкретное время для этих активностей</li>
+                                    <li>После выполнения отмечайте, как изменилось настроение</li>
+                                    <li>Постепенно увеличивайте сложность и продолжительность</li>
+                                </ol>
+                            </div>
+                            
+                            <div class="bg-purple-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-purple-800 mb-2">Примеры активностей</h4>
+                                <div class="grid grid-cols-2 gap-2 text-purple-700">
+                                    <div class="bg-purple-100 p-2 rounded">Короткая прогулка</div>
+                                    <div class="bg-purple-100 p-2 rounded">Чтение книги</div>
+                                    <div class="bg-purple-100 p-2 rounded">Приготовление еды</div>
+                                    <div class="bg-purple-100 p-2 rounded">Звонок другу</div>
+                                    <div class="bg-purple-100 p-2 rounded">Просмотр фильма</div>
+                                    <div class="bg-purple-100 p-2 rounded">Слушание музыки</div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-yellow-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-yellow-800 mb-2">Преодоление сопротивления</h4>
+                                <ul class="list-disc list-inside space-y-1 text-yellow-700">
+                                    <li>Начинайте с самых простых действий</li>
+                                    <li>Используйте принцип "5 минут" - договоритесь с собой делать что-то всего 5 минут</li>
+                                    <li>Вознаграждайте себя за выполнение плана</li>
+                                    <li>Не ждите, пока появится motivation - действуйте, даже когда не хочется</li>
+                                </ul>
+                            </div>
+                        </div>
+                    `
+                },
+                '5': {
+                    title: 'Техника "Стоп-мысль"',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-blue-800 mb-2">Что это такое?</h4>
+                                <p class="text-blue-700">Это метод прерывания негативных размышлений с помощью мысленной команды "стоп" и последующего переключения внимания.</p>
+                            </div>
+                            
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-green-800 mb-2">Как применять?</h4>
+                                <ol class="list-decimal list-inside space-y-2 text-green-700">
+                                    <li>Осознайте, что陷入了 в негативных размышлениях</li>
+                                    <li>Мысленно или вслух скажите "Стоп!"</li>
+                                    <li>Сделайте глубокий вдох</li>
+                                    <li>Переключите внимание на что-то внешнее (описание окружающей обстановки)</li>
+                                    <li>Замените негативную мысль на нейтральную или позитивную</li>
+                                </ol>
+                            </div>
+                            
+                            <div class="bg-purple-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-purple-800 mb-2">Усиление техники</h4>
+                                <ul class="list-disc list-inside space-y-1 text-purple-700">
+                                    <li>Носите резинку на запястье и щелкайте ею, говоря "стоп"</li>
+                                    <li>Визуализируйте большой красный знак "СТОП"</li>
+                                    <li>Используйте технику в сочетании с дыхательными упражнениями</li>
+                                    <li>Практикуйте регулярно, чтобы выработать привычку</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="bg-yellow-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-yellow-800 mb-2">Когда особенно полезна?</h4>
+                                <ul class="list-disc list-inside space-y-1 text-yellow-700">
+                                    <li>При навязчивых мыслях о прошлом</li>
+                                    <li>Когда зацикливаетесь на негативных сценариях будущего</li>
+                                    <li>При самокритике и самообвинениях</li>
+                                    <li>Когда мысли мешают сосредоточиться на текущих задачах</li>
+                                </ul>
+                            </div>
+                        </div>
+                    `
+                },
+                '6': {
+                    title: 'Ведение дневника благодарности',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-blue-800 mb-2">Что это такое?</h4>
+                                <p class="text-blue-700">Практика ежедневного записывания вещей, за которые вы благодарны, помогает сместить фокус с проблем на позитивные аспекты жизни.</p>
+                            </div>
+                            
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-green-800 mb-2">Как применять?</h4>
+                                <ol class="list-decimal list-inside space-y-2 text-green-700">
+                                    <li>Выделите 5-10 минут перед сном</li>
+                                    <li>Запишите 3-5 вещей, за которые вы благодарны сегодня</li>
+                                    <li>Будьте конкретны - вместо "семья" напишите "разговор с сестрой"</li>
+                                    <li>Опишите, почему вы благодарны за каждую из этих вещей</li>
+                                    <li>Постарайтесь находить новые вещи каждый день</li>
+                                </ol>
+                            </div>
+                            
+                            <div class="bg-purple-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-purple-800 mb-2">Примеры записей</h4>
+                                <ul class="list-disc list-inside space-y-1 text-purple-700">
+                                    <li>Благодарен за теплый солнечный день, который поднял настроение</li>
+                                    <li>Благодарен коллеге, который помог с проектом</li>
+                                    <li>Благодарен за вкусный ужин, который сам приготовил</li>
+                                    <li>Благодарен за возможность почитать интересную книгу</li>
+                                    <li>Благодарен за здоровье, которое позволяет заниматься делами</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="bg-yellow-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-yellow-800 mb-2">Научное обоснование</h4>
+                                <ul class="list-disc list-inside space-y-1 text-yellow-700">
+                                    <li>Регулярная практика благодарности повышает уровень счастья</li>
+                                    <li>Улучшает качество сна и общее самочувствие</li>
+                                    <li>Снижает уровень стресса и тревоги</li>
+                                    <li>Укрепляет отношения с окружающими</li>
+                                    <li>Помогает развить устойчивость к жизненным трудностям</li>
+                                </ul>
+                            </div>
+                        </div>
+                    `
+                }
+            };
+            
+            const technique = techniqueDetails[techniqueId];
+            if (technique) {
+                document.getElementById('technique-modal-title').textContent = technique.title;
+                document.getElementById('technique-modal-content').innerHTML = technique.content;
+                document.getElementById('technique-modal').classList.remove('hidden');
+            }
+        }
+        
+        // Сохранение данных в localStorage
+        function saveEmotionData() {
+            localStorage.setItem('emotionData', JSON.stringify(emotionData));
+        }
+        
+        function saveTestResults() {
+            localStorage.setItem('testResults', JSON.stringify(testResults));
+        }
+    </script>
+</body>
+</html>
